@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Pesanan Masuk{% endblock %}
+{% block header_title %}Manajemen Pesanan{% endblock %}
+
+{% block content %}
+<!-- Filter & Pencarian -->
+<div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+    <div class="flex items-center gap-2">
+        <button class="bg-[#0A7863] text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm">Semua</button>
+        <button class="bg-gray-50 text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-bold transition-colors">Diproses</button>
+        <button class="bg-gray-50 text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-bold transition-colors">Selesai</button>
+    </div>
+    
+    <div class="relative w-full md:w-64">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+        <input type="text" placeholder="Cari ID Pesanan..." class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A7863]/50 text-sm">
+    </div>
+</div>
+
+<!-- KARTU DAFTAR PESANAN -->
+<div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 mb-12">
+    <div class="flex items-center justify-between mb-6">
+        <h3 class="text-lg font-bold text-gray-800">Daftar Pesanan Terbaru</h3>
+        <div class="w-8 h-8 rounded-full bg-[#FFC000]/20 text-[#B38600] flex items-center justify-center cursor-pointer hover:bg-[#FFC000] hover:text-white transition-colors">
+            <i class="fa-solid fa-rotate-right text-sm"></i>
+        </div>
+    </div>
+    
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="text-gray-400 text-xs uppercase tracking-wider border-b border-gray-100 bg-gray-50/50">
+                    <th class="py-4 px-4 font-semibold rounded-tl-lg">ID Pesanan</th>
+                    <th class="py-4 px-4 font-semibold">Waktu</th>
+                    <th class="py-4 px-4 font-semibold">Detail Pesanan</th>
+                    <th class="py-4 px-4 font-semibold">Total Harga</th>
+                    <th class="py-4 px-4 font-semibold text-center">Status</th>
+                    <th class="py-4 px-4 font-semibold text-center rounded-tr-lg">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="text-sm">
+                <!-- Tag pembuka for -->
+                {% for order in orders %}
+                
+                <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                    <td class="py-4 px-4 font-bold text-[#0A7863]">#ORD-2093</td>
+                    <td class="py-4 px-4 text-gray-500">Hari ini, 14:30</td>
+                    <td class="py-4 px-4">
+                        <div class="text-gray-800 font-medium">2x Selene's Spell</div>
+                    </td>
+                    <td class="py-4 px-4 font-bold text-gray-800">Rp 126,000</td>
+                    <td class="py-4 px-4 text-center">
+                        <span class="bg-[#FFC000]/20 text-[#B38600] border border-[#FFC000]/30 py-1.5 px-3 rounded-full text-xs font-bold inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-spinner fa-spin"></i> Diproses
+                        </span>
+                    </td>
+                    <td class="py-4 px-4">
+                        <div class="flex items-center justify-center space-x-2">
+                            <button class="bg-[#0A7863] text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-[#075949] transition-colors flex items-center gap-1">
+                                <i class="fa-solid fa-check"></i> Selesai
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            
+                <!-- PASTIKAN TAG INI ADA UNTUK MENUTUP LOOP -->
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

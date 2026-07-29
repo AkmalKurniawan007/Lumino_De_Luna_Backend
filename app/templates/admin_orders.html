@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Pesanan Masuk Lumino De Luna</title>
+    <!-- Tailwind CSS untuk tema minimalis modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Navbar Global (Tema Sage Green) -->
+    <nav class="bg-[#0A7863] text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="text-2xl">☕</span>
+                <h1 class="text-xl font-bold tracking-wide">Lumino de Luna Admin</h1>
+            </div>
+            <div class="space-x-4 text-sm font-medium">
+                <!-- Tautan Navigasi -->
+                <a href="#" class="text-white border-b-2 border-white pb-1">Pesanan Masuk</a>
+                <a href="/api/admin/add-menu" class="text-emerald-100 hover:text-white transition">Tambah Menu</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Konten Utama -->
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900">Kelola Pesanan Masuk</h2>
+                <p class="text-sm text-gray-500 mt-1">Pantau dan ubah status pesanan pelanggan secara real-time.</p>
+            </div>
+            <button onclick="location.reload()" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-100 transition shadow-sm flex items-center space-x-2">
+                <span>🔄</span>
+                <span>Refresh Data</span>
+            </button>
+        </div>
+
+        <!-- Tabel Daftar Pesanan -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider font-semibold border-b border-gray-200">
+                            <th class="p-4">Waktu Pesan</th>
+                            <th class="p-4">Pelanggan</th>
+                            <th class="p-4">Total & Pembayaran</th>
+                            <th class="p-4">Alamat Pengiriman</th>
+                            <th class="p-4">Status</th>
+                            <th class="p-4 text-center">Aksi Admin</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 text-sm">
+                        {% for order in orders %}
+                        <tr class="hover:bg-gray-50 transition">
+                            <!-- Kolom Waktu -->
+                            <td class="p-4 text-gray-500 whitespace-nowrap text-xs">
+                                {{ order.created_at[:16].replace('T', ' ') }}
+                            </td>
+                            
+                            <!-- Kolom Pelanggan -->
+                            <td class="p-4">
+                                <div class="font-semibold text-gray-900">{{ order.customer_name }}</div>
+                                <div class="text-gray-500 text-xs">WA: {{ order.whatsapp }}</div>
+                            </td>
+                            
+                            <!-- Kolom Harga & Pembayaran -->
+                            <td class="p-4">
+                                <div class="font-bold text-[#0A7863]">Rp {{ "{:,.0f}".format(order.total_price).replace(',', '.') }}</div>
+                                <span class="inline-block mt-1 px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-semibold rounded uppercase">
+                                    {{ order.payment_method }}
+                                </span>
+                            </td>
+                            
+                            <!-- Kolom Alamat -->
+                            <td class="p-4 max-w-xs">
+                                <div class="text-gray-900 truncate" title="{{ order.address }}">{{ order.address }}</div>
+                            </td>
+                            
+                            <!-- Kolom Status (Otomatis ganti warna) -->
+                            <td class="p-4 whitespace-nowrap">
+                                {% set status = order.status %}
+                                {% set badge_color = 'bg-yellow-100 text-yellow-800 border-yellow-200' if status == 'Menunggu' else ('bg-blue-100 text-blue-800 border-blue-200' if status == 'Diproses' else ('bg-emerald-100 text-emerald-800 border-emerald-200' if status == 'Selesai' else 'bg-red-100 text-red-800 border-red-200')) %}
+                                <span class="px-3 py-1 rounded-full text-xs font-semibold border {{ badge_color }}">
+                                    {{ status }}
+                                </span>
+                            </td>
+                            
+                            <!-- Kolom Aksi (Dropdown Update) -->
+                            <td class="p-4 text-center whitespace-nowrap">
+                                <form action="{{ url_for('order_bp.admin_update_status', order_id=order.id) }}" method="POST" class="inline-block">
+                                    <select name="status" onchange="this.form.submit()" class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg focus:ring-[#0A7863] focus:border-[#0A7863] block p-2 font-medium cursor-pointer shadow-sm">
+                                        <option value="Menunggu" {% if status == 'Menunggu' %}selected{% endif %}>Menunggu</option>
+                                        <option value="Diproses" {% if status == 'Diproses' %}selected{% endif %}>Diproses</option>
+                                        <option value="Selesai" {% if status == 'Selesai' %}selected{% endif %}>Selesai</option>
+                                        <option value="Batal" {% if status == 'Batal' %}selected{% endif %}>Batal / Tolak</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <!-- Tampilan saat data kosong -->
+                        <tr>
+                            <td colspan="6" class="p-12 text-center text-gray-400">
+                                <div class="text-4xl mb-2">📂</div>
+                                Belum ada pesanan yang masuk ke database.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
