@@ -1,8 +1,27 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash,jsonify
 from app import db
 from app.models.menu import Menu
 
 menu_bp = Blueprint('menu_bp', __name__)
+@menu_bp.route('/api/menus', methods=['GET'])
+def get_menus():
+    # Ambil semua menu dari database (asumsi menggunakan SQLAlchemy)
+    menus = Menu.query.all()
+    
+    # Format data menjadi List of Dictionary
+    menu_list = []
+    for menu in menus:
+        menu_list.append({
+            "id": menu.id,
+            "name": menu.name,
+            "category": menu.category,
+            "price": menu.price,
+            "image_url": menu.image_url
+            # Sesuaikan nama variabel di atas dengan kolom di database Anda
+        })
+    
+    # Bungkus dalam key "data" karena HomeController di Flutter mengekstrak jsonResponse['data']
+    return jsonify({"data": menu_list}), 200
 
 # Menggabungkan Form Tambah & Daftar Menu di satu halaman
 @menu_bp.route('/api/admin/add-menu', methods=['GET', 'POST'])

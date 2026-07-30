@@ -38,10 +38,11 @@
             </a>
 
             <!-- Tautan Pesanan -->
-            <a href="{{ url_for('menu_bp.orders') }}" class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all {% if request.endpoint == 'menu_bp.orders' %} bg-white/10 text-white border-l-4 border-[#FFC000] shadow-inner {% else %} text-white/70 hover:text-white hover:bg-white/10 {% endif %}">
-                <i class="fa-solid fa-receipt w-5 {% if request.endpoint == 'menu_bp.orders' %}text-[#FFC000]{% endif %}"></i>
-                <span class="font-medium">Pesanan Masuk</span>
-            </a>
+            <!-- Tautan Pesanan -->
+<a href="{{ url_for('order_bp.admin_orders') }}" class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all {% if request.endpoint == 'order_bp.admin_orders' %} bg-white/10 text-white border-l-4 border-[#FFC000] shadow-inner {% else %} text-white/70 hover:text-white hover:bg-white/10 {% endif %}">
+    <i class="fa-solid fa-receipt w-5 {% if request.endpoint == 'order_bp.admin_orders' %}text-[#FFC000]{% endif %}"></i>
+    <span class="font-medium">Pesanan Masuk</span>
+</a>
         </nav>
         
         <div class="p-4 border-t border-white/10">

@@ -60,7 +60,7 @@
                         <tr class="hover:bg-gray-50 transition">
                             <!-- Kolom Waktu -->
                             <td class="p-4 text-gray-500 whitespace-nowrap text-xs">
-                                {{ order.created_at[:16].replace('T', ' ') }}
+                                {{ order.created_at.strftime('%d %b %Y, %H:%M') }}
                             </td>
                             
                             <!-- Kolom Pelanggan -->
@@ -93,7 +93,7 @@
                             
                             <!-- Kolom Aksi (Dropdown Update) -->
                             <td class="p-4 text-center whitespace-nowrap">
-                                <form action="{{ url_for('order_bp.admin_update_status', order_id=order.id) }}" method="POST" class="inline-block">
+                                <form action="{{ url_for('order_bp.update_order_status', id=order.id) }}" method="POST" class="inline-block">
                                     <select name="status" onchange="this.form.submit()" class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg focus:ring-[#0A7863] focus:border-[#0A7863] block p-2 font-medium cursor-pointer shadow-sm">
                                         <option value="Menunggu" {% if status == 'Menunggu' %}selected{% endif %}>Menunggu</option>
                                         <option value="Diproses" {% if status == 'Diproses' %}selected{% endif %}>Diproses</option>

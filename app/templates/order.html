@@ -1,20 +1,34 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %} 
 
-{% block title %}Pesanan Masuk{% endblock %}
-{% block header_title %}Manajemen Pesanan{% endblock %}
+{% block title %}Pesanan Masuk{% endblock %} 
+{% block header_title %}Manajemen Pesanan{% endblock %} 
 
 {% block content %}
+<!-- Area Flash Message -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="p-4 rounded-xl mb-6 text-sm font-semibold shadow-sm flex items-center gap-3 {% if category == 'success' %}bg-green-50 text-[#0A7863] border border-[#0A7863]/20{% else %}bg-red-50 text-red-600 border border-red-200{% endif %}">
+                <i class="fa-solid {% if category == 'success' %}fa-circle-check text-[#0A7863]{% else %}fa-circle-exclamation text-red-500{% endif %}"></i>
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
 <!-- Filter & Pencarian -->
 <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
-    <div class="flex items-center gap-2">
-        <button class="bg-[#0A7863] text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm">Semua</button>
-        <button class="bg-gray-50 text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-bold transition-colors">Diproses</button>
-        <button class="bg-gray-50 text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-bold transition-colors">Selesai</button>
+    <div class="flex items-center gap-2" id="filter-buttons">
+        <!-- Tombol filter ditambahkan ID dan event onclick -->
+        <button onclick="filterStatus('Semua', this)" class="filter-btn bg-[#0A7863] text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition-colors">Semua</button>
+        <button onclick="filterStatus('Pesanan Diproses', this)" class="filter-btn bg-gray-50 text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-bold transition-colors">Diproses</button>
+        <button onclick="filterStatus('Selesai', this)" class="filter-btn bg-gray-50 text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-bold transition-colors">Selesai</button>
     </div>
     
     <div class="relative w-full md:w-64">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-        <input type="text" placeholder="Cari ID Pesanan..." class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A7863]/50 text-sm">
+        <!-- Input pencarian ditambahkan ID dan event onkeyup -->
+        <input type="text" id="searchInput" onkeyup="searchOrder()" placeholder="Cari ID Pesanan..." class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A7863]/50 text-sm">
     </div>
 </div>
 
@@ -22,52 +36,162 @@
 <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 mb-12">
     <div class="flex items-center justify-between mb-6">
         <h3 class="text-lg font-bold text-gray-800">Daftar Pesanan Terbaru</h3>
-        <div class="w-8 h-8 rounded-full bg-[#FFC000]/20 text-[#B38600] flex items-center justify-center cursor-pointer hover:bg-[#FFC000] hover:text-white transition-colors">
+        <!-- Tombol Refresh dipulihkan fungsinya (location.reload) -->
+        <div onclick="location.reload()" title="Refresh Data" class="w-8 h-8 rounded-full bg-[#FFC000]/20 text-[#B38600] flex items-center justify-center cursor-pointer hover:bg-[#FFC000] hover:text-white transition-colors">
             <i class="fa-solid fa-rotate-right text-sm"></i>
         </div>
     </div>
     
     <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
+        <table class="w-full text-left border-collapse" id="orderTable">
             <thead>
                 <tr class="text-gray-400 text-xs uppercase tracking-wider border-b border-gray-100 bg-gray-50/50">
                     <th class="py-4 px-4 font-semibold rounded-tl-lg">ID Pesanan</th>
-                    <th class="py-4 px-4 font-semibold">Waktu</th>
+                    <th class="py-4 px-4 font-semibold">Waktu & Pelanggan</th>
                     <th class="py-4 px-4 font-semibold">Detail Pesanan</th>
-                    <th class="py-4 px-4 font-semibold">Total Harga</th>
+                    <th class="py-4 px-4 font-semibold">Total & Pembayaran</th>
                     <th class="py-4 px-4 font-semibold text-center">Status</th>
                     <th class="py-4 px-4 font-semibold text-center rounded-tr-lg">Aksi</th>
                 </tr>
             </thead>
             <tbody class="text-sm">
-                <!-- Tag pembuka for -->
                 {% for order in orders %}
-                
-                <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-                    <td class="py-4 px-4 font-bold text-[#0A7863]">#ORD-2093</td>
-                    <td class="py-4 px-4 text-gray-500">Hari ini, 14:30</td>
-                    <td class="py-4 px-4">
-                        <div class="text-gray-800 font-medium">2x Selene's Spell</div>
+                <!-- Class order-row dan data-status ditambahkan untuk fitur filter JS -->
+                <tr class="order-row border-b border-gray-50 hover:bg-gray-50/50 transition-colors" data-status="{{ order.status }}">
+                    <td class="py-4 px-4 font-bold text-[#0A7863] order-id" title="{{ order.id }}">
+                        #{{ (order.id | string)[:8] | upper }}
                     </td>
-                    <td class="py-4 px-4 font-bold text-gray-800">Rp 126,000</td>
-                    <td class="py-4 px-4 text-center">
-                        <span class="bg-[#FFC000]/20 text-[#B38600] border border-[#FFC000]/30 py-1.5 px-3 rounded-full text-xs font-bold inline-flex items-center gap-1.5">
-                            <i class="fa-solid fa-spinner fa-spin"></i> Diproses
+                    
+                    <td class="py-4 px-4">
+                        <div class="text-gray-800 font-medium">{{ order.created_at.strftime('%d %b %Y, %H:%M') }}</div>
+                        <div class="text-gray-500 text-xs mt-1">{{ order.customer_name }} ({{ order.whatsapp }})</div>
+                    </td>
+                    
+                    <td class="py-4 px-4">
+                        <div class="text-gray-800 font-medium">
+                            {% if order.order_items %}
+                                {% for item in order.order_items %}
+                                    {{ item.name }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </div>
+                        <div class="text-gray-500 text-xs mt-1 truncate max-w-xs" title="{{ order.address }}">{{ order.address }}</div>
+                    </td>
+                    
+                    <td class="py-4 px-4">
+                        <!-- Format Harga dengan replace titik (mengadopsi dari desain lama) -->
+                        <div class="font-bold text-gray-800">Rp {{ "{:,.0f}".format(order.total_price).replace(',', '.') }}</div>
+                        <!-- Label Metode Pembayaran (mengadopsi dari desain lama) -->
+                        <span class="inline-block mt-1 px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-semibold rounded uppercase">
+                            {{ order.payment_method }}
                         </span>
                     </td>
-                    <td class="py-4 px-4">
-                        <div class="flex items-center justify-center space-x-2">
-                            <button class="bg-[#0A7863] text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-[#075949] transition-colors flex items-center gap-1">
-                                <i class="fa-solid fa-check"></i> Selesai
-                            </button>
-                        </div>
+                    
+                    <td class="py-4 px-4 text-center">
+                        <span class="border py-1.5 px-3 rounded-full text-xs font-bold inline-flex items-center gap-1.5
+                            {% if order.status == 'Menunggu Konfirmasi' %} bg-yellow-50 text-yellow-600 border-yellow-200
+                            {% elif order.status == 'Pesanan Diproses' %} bg-blue-50 text-blue-600 border-blue-200
+                            {% elif order.status == 'Sedang Dikirim' %} bg-purple-50 text-purple-600 border-purple-200
+                            {% elif order.status == 'Selesai' %} bg-green-50 text-green-600 border-green-200
+                            {% else %} bg-red-50 text-red-600 border-red-200 {% endif %}">
+                            {{ order.status }}
+                        </span>
+                    </td>
+                    
+                    <td class="py-4 px-4 text-center">
+                        <form action="{{ url_for('order_bp.update_order_status', id=order.id) }}" method="POST" class="inline-block">
+                            <select name="status" onchange="this.form.submit()" class="bg-gray-50 border border-gray-200 text-gray-700 text-xs rounded-lg focus:ring-[#0A7863] focus:border-[#0A7863] block p-2 font-medium cursor-pointer shadow-sm">
+                                <option value="Menunggu Konfirmasi" {% if order.status == 'Menunggu Konfirmasi' %}selected{% endif %}>Menunggu Konfirmasi</option>
+                                <option value="Pesanan Diproses" {% if order.status == 'Pesanan Diproses' %}selected{% endif %}>Pesanan Diproses</option>
+                                <option value="Sedang Dikirim" {% if order.status == 'Sedang Dikirim' %}selected{% endif %}>Sedang Dikirim</option>
+                                <option value="Selesai" {% if order.status == 'Selesai' %}selected{% endif %}>Selesai</option>
+                                <option value="Dibatalkan" {% if order.status == 'Dibatalkan' %}selected{% endif %}>Dibatalkan</option>
+                            </select>
+                        </form>
                     </td>
                 </tr>
-            
-                <!-- PASTIKAN TAG INI ADA UNTUK MENUTUP LOOP -->
+                {% else %}
+                <tr id="emptyRow">
+                    <td colspan="6" class="py-12 text-center text-gray-400">
+                        Belum ada pesanan yang masuk.
+                    </td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
+
+<!-- SCRIPT UNTUK FITUR PENCARIAN, FILTER, DAN AUTO-UPDATE -->
+<script>
+    // Variabel global untuk menyimpan status filter saat ini
+    let currentFilterStatus = "Semua";
+
+    // Fitur Pencarian berdasarkan ID
+    function searchOrder() {
+        let input = document.getElementById("searchInput").value.toUpperCase();
+        let rows = document.querySelectorAll(".order-row");
+        
+        rows.forEach(row => {
+            let idCell = row.querySelector(".order-id").textContent.toUpperCase();
+            // Terapkan pencarian HANYA pada baris yang sesuai dengan filter saat ini
+            let matchFilter = (currentFilterStatus === "Semua" || row.getAttribute("data-status") === currentFilterStatus);
+            
+            if (idCell.indexOf(input) > -1 && matchFilter) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+
+    // Fitur Filter Status (Semua, Diproses, Selesai)
+    function filterStatus(status, btnElement) {
+        currentFilterStatus = status; // Simpan status filter yang aktif
+        
+        // Update warna tombol aktif
+        let buttons = document.querySelectorAll(".filter-btn");
+        buttons.forEach(btn => {
+            btn.className = "filter-btn bg-gray-50 text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-bold transition-colors";
+        });
+        
+        // Cek jika btnElement tidak kosong (saat auto-update kita memanggil fungsi ini secara virtual)
+        if (btnElement) {
+            btnElement.className = "filter-btn bg-[#0A7863] text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition-colors";
+        }
+
+        // Terapkan ulang filter beserta teks pencarian yang mungkin sedang diketik
+        searchOrder();
+    }
+
+    // Fitur Auto-Update (Tanpa Refresh Halaman)
+    function autoUpdateTable() {
+        // Bertanya ke rute /admin/orders di latar belakang
+        fetch('/admin/orders')
+            .then(response => response.text())
+            .then(html => {
+                // Ekstrak HTML yang baru didapat
+                let parser = new DOMParser();
+                let doc = parser.parseFromString(html, 'text/html');
+                
+                // Ambil <tbody> (isi tabel) yang baru dan yang lama
+                let newTbody = doc.querySelector('#orderTable tbody');
+                let oldTbody = document.querySelector('#orderTable tbody');
+                
+                // Jika berhasil ditarik, ganti isi tabel lama dengan yang baru
+                if (newTbody && oldTbody) {
+                    oldTbody.innerHTML = newTbody.innerHTML;
+                    
+                    // Setelah tabel diperbarui, pastikan filter dan pencarian tidak rusak
+                    searchOrder();
+                }
+            })
+            .catch(error => console.error('Error auto-update:', error));
+    }
+
+    // Jalankan fungsi autoUpdateTable setiap 5 detik (5000 milidetik)
+    setInterval(autoUpdateTable, 5000);
+</script>
 {% endblock %}

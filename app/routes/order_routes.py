@@ -1,7 +1,8 @@
 # Di dalam app/routes/order_routes.py
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from app import db
-from app.models.order import Order # Pastikan import ini sesuai dengan file models Anda
+from app.models.order import Order
+import uuid 
 
 order_bp = Blueprint('order_bp', __name__)
 
@@ -9,27 +10,76 @@ order_bp = Blueprint('order_bp', __name__)
 @order_bp.route('/admin/orders', methods=['GET'])
 def admin_orders():
     # Menampilkan pesanan terbaru di atas
-    orders = Order.query.order_by(Order.id.desc()).all()
-    return render_template('admin_orders.html', orders=orders)
+    orders = Order.query.order_by(Order.created_at.desc()).all()
+    # PASTIKAN MENGARAH KE order.html (Desain Baru)
+    return render_template('order.html', orders=orders)
 
-# UPDATE: Ubah Status Pesanan (Menunggu -> Diproses -> Selesai / Batal)
-@order_bp.route('/api/admin/update-order-status/<int:id>', methods=['POST'])
+@order_bp.route('/api/admin/update-order-status/<string:id>', methods=['POST'])
 def update_order_status(id):
-    order = Order.query.get_or_404(id)
-    status_baru = request.form.get('status') # Ambil status dari dropdown HTML
+    # Menggunakan uuid.UUID untuk mencari data yang tepat
+    order = Order.query.get_or_404(uuid.UUID(id))
+    status_baru = request.form.get('status')
     
-    if status_baru in ['Menunggu', 'Diproses', 'Selesai', 'Batal']:
+    status_diizinkan = ['Menunggu Konfirmasi', 'Pesanan Diproses', 'Sedang Dikirim', 'Selesai', 'Dibatalkan']
+    
+    if status_baru in status_diizinkan:
         order.status = status_baru
         db.session.commit()
-        flash(f'Status pesanan #{id} berhasil diubah menjadi {status_baru}.', 'success')
+        flash(f'Status pesanan berhasil diubah menjadi {status_baru}.', 'success')
+    else:
+        flash(f'Status tidak valid.', 'error')
         
     return redirect(url_for('order_bp.admin_orders'))
 
-# DELETE: Hapus Data Pesanan (Opsional, biasanya pesanan hanya dibatalkan, bukan dihapus permanen)
-@order_bp.route('/api/admin/delete-order/<int:id>', methods=['POST'])
+@order_bp.route('/api/admin/delete-order/<string:id>', methods=['POST'])
 def delete_order(id):
-    order = Order.query.get_or_404(id)
-    db.session.delete(order)
+    order = Order.query.get_or_404(uuid.UUID(id))
+    order.status = 'Dibatalkan'
     db.session.commit()
-    flash('Data pesanan berhasil dihapus.', 'success')
+    flash('Pesanan berhasil dibatalkan (data tetap tersimpan di riwayat).', 'success')
     return redirect(url_for('order_bp.admin_orders'))
+
+@order_bp.route('/api/orders', methods=['POST'])
+def create_order():
+    try:
+        data = request.get_json()
+        new_order = Order(
+            customer_name=data.get('customer_name'),
+            whatsapp=data.get('phone'),
+            address=data.get('address'),
+            latitude=data.get('latitude'),
+            longitude=data.get('longitude'),
+            order_items=data.get('items'),
+            payment_method=data.get('payment_method'),
+            total_price=data.get('total_price'),
+            status="Menunggu Konfirmasi"
+        )
+        db.session.add(new_order)
+        db.session.commit()
+
+        return jsonify({
+            "message": "Pesanan berhasil dibuat",
+            "order_id": str(new_order.id)
+        }), 201
+
+    except Exception as e:
+        print("ERROR SAAT SIMPAN PESANAN:", str(e))
+        return jsonify({"error": str(e)}), 500
+
+@order_bp.route('/api/orders/<string:order_id>', methods=['GET'])
+def get_order_status(order_id):
+    try:
+        order = Order.query.get(uuid.UUID(order_id))
+        if not order:
+            return jsonify({"error": "Pesanan tidak ditemukan"}), 404
+
+        return jsonify({
+            "data": {
+                "order_id": str(order.id),
+                "status": order.status
+            }
+        }), 200
+
+    except Exception as e:
+        print("ERROR CEK STATUS:", str(e))
+        return jsonify({"error": str(e)}), 500
