@@ -10,9 +10,9 @@
     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between group hover:shadow-md transition-shadow">
         <div>
             <p class="text-sm font-medium text-gray-500 mb-1">Pesanan Hari Ini</p>
-            <h3 class="text-3xl font-bold text-gray-800">24</h3>
+            <h3 class="text-3xl font-bold text-gray-800">{{ total_orders_today }}</h3>
             <p class="text-xs text-green-500 mt-2 font-medium flex items-center gap-1">
-                <i class="fa-solid fa-arrow-trend-up"></i> +12% dari kemarin
+                <i class="fa-solid fa-arrow-trend-up"></i> Terkini
             </p>
         </div>
         <div class="w-14 h-14 bg-blue-50 text-blue-500 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
@@ -24,9 +24,9 @@
     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between group hover:shadow-md transition-shadow">
         <div>
             <p class="text-sm font-medium text-gray-500 mb-1">Pendapatan (Bulan Ini)</p>
-            <h3 class="text-2xl font-bold text-gray-800">Rp 4.250k</h3>
+            <h3 class="text-2xl font-bold text-gray-800">Rp {{ "{:,.0f}".format(monthly_revenue).replace(',', '.') }}</h3>
             <p class="text-xs text-green-500 mt-2 font-medium flex items-center gap-1">
-                <i class="fa-solid fa-arrow-trend-up"></i> +5.4% dari bulan lalu
+                <i class="fa-solid fa-arrow-trend-up"></i> Berjalan
             </p>
         </div>
         <div class="w-14 h-14 bg-green-50 text-[#0A7863] rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
@@ -38,8 +38,8 @@
     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between group hover:shadow-md transition-shadow">
         <div>
             <p class="text-sm font-medium text-gray-500 mb-1">Total Menu Tersedia</p>
-            <h3 class="text-3xl font-bold text-gray-800">18</h3>
-            <p class="text-xs text-gray-400 mt-2 font-medium">Dalam 3 Kategori</p>
+            <h3 class="text-3xl font-bold text-gray-800">{{ total_menus }}</h3>
+            <p class="text-xs text-gray-400 mt-2 font-medium">Aktif Dijual</p>
         </div>
         <div class="w-14 h-14 bg-[#FFC000]/20 text-[#B38600] rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
             <i class="fa-solid fa-mug-saucer"></i>
@@ -50,68 +50,78 @@
 <!-- AREA KONTEN BAWAH (Grafik & Tabel Ringkas) -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
     
-    <!-- Bagian Kiri: Pesanan Terbaru (Lebar 2/3) -->
+    <!-- Bagian Kiri: Pesanan Terbaru -->
     <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
         <div class="flex items-center justify-between mb-6">
             <h3 class="text-lg font-bold text-gray-800">Pesanan Terbaru</h3>
-            <a href="#" class="text-sm font-medium text-[#0A7863] hover:underline">Lihat Semua</a>
+            <a href="{{ url_for('order_bp.admin_orders') }}" class="text-sm font-medium text-[#0A7863] hover:underline">Lihat Semua</a>
         </div>
         
-        <!-- Tabel Mockup Pesanan -->
         <div class="overflow-x-auto">
             <table class="w-full text-left">
                 <thead>
                     <tr class="text-gray-400 text-xs uppercase tracking-wider border-b border-gray-100">
                         <th class="pb-3 px-4">ID Pesanan</th>
-                        <th class="pb-3 px-4">Menu Populer</th>
+                        <th class="pb-3 px-4">Customer & Menu</th>
                         <th class="pb-3 px-4">Total</th>
                         <th class="pb-3 px-4">Status</th>
                     </tr>
                 </thead>
                 <tbody class="text-sm">
-                    <tr class="border-b border-gray-50">
-                        <td class="py-3 px-4 font-semibold text-gray-700">#ORD-092</td>
-                        <td class="py-3 px-4 text-gray-500">2x Selene's Spell</td>
-                        <td class="py-3 px-4 font-medium">Rp 102.000</td>
-                        <td class="py-3 px-4"><span class="bg-[#FFC000]/20 text-[#B38600] py-1 px-2.5 rounded-full text-xs font-bold">Diproses</span></td>
+                    {% for order in recent_orders %}
+                    <tr class="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                        <!-- Mengambil 8 karakter pertama dari UUID -->
+                        <td class="py-3 px-4 font-semibold text-gray-700">#ORD-{{ (order.id | string)[:8] | upper }}</td>
+                        <td class="py-3 px-4 text-gray-500">
+                            <b>{{ order.customer_name }}</b><br>
+                            {% if order.order_items and order.order_items|length > 0 %}
+                                <span class="text-xs">{{ order.order_items|length }}x {{ order.order_items[0]['name'] }}</span>
+                            {% else %}
+                                <span class="text-xs">Tidak ada item</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-4 font-medium">Rp {{ "{:,.0f}".format(order.total_price).replace(',', '.') }}</td>
+                        <td class="py-3 px-4">
+                            {% if order.status == 'Selesai' or order.status == 'Pesanan Selesai' %}
+                                <span class="bg-green-100 text-green-600 py-1 px-2.5 rounded-full text-xs font-bold">{{ order.status }}</span>
+                            {% elif order.status == 'Dibatalkan' %}
+                                <span class="bg-red-100 text-red-600 py-1 px-2.5 rounded-full text-xs font-bold">{{ order.status }}</span>
+                            {% elif order.status == 'Menunggu Konfirmasi' %}
+                                <span class="bg-gray-100 text-gray-600 py-1 px-2.5 rounded-full text-xs font-bold">Menunggu</span>
+                            {% else %}
+                                <span class="bg-[#FFC000]/20 text-[#B38600] py-1 px-2.5 rounded-full text-xs font-bold">{{ order.status }}</span>
+                            {% endif %}
+                        </td>
                     </tr>
-                    <tr class="border-b border-gray-50">
-                        <td class="py-3 px-4 font-semibold text-gray-700">#ORD-091</td>
-                        <td class="py-3 px-4 text-gray-500">1x Crustique BEEF</td>
-                        <td class="py-3 px-4 font-medium">Rp 30.000</td>
-                        <td class="py-3 px-4"><span class="bg-green-100 text-green-600 py-1 px-2.5 rounded-full text-xs font-bold">Selesai</span></td>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="py-6 text-center text-gray-500">Belum ada pesanan terbaru hari ini.</td>
                     </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- Bagian Kanan: Menu Paling Laris (Lebar 1/3) -->
+    <!-- Bagian Kanan: Menu Paling Laris -->
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
         <h3 class="text-lg font-bold text-gray-800 mb-6">Menu Paling Laris</h3>
         
         <div class="space-y-4">
+            {% for menu_name, count in top_menus %}
             <div class="flex items-center gap-4">
                 <div class="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400">
-                    <i class="fa-solid fa-image"></i>
+                    <i class="fa-solid fa-mug-hot"></i>
                 </div>
                 <div class="flex-1">
-                    <h4 class="font-bold text-gray-800 text-sm">Selene's Spell</h4>
-                    <p class="text-xs text-gray-400">Coffee</p>
+                    <h4 class="font-bold text-gray-800 text-sm">{{ menu_name }}</h4>
+                    <p class="text-xs text-gray-400">Paling disukai</p>
                 </div>
-                <div class="font-bold text-[#0A7863] text-sm">48x</div>
+                <div class="font-bold text-[#0A7863] text-sm">{{ count }}x</div>
             </div>
-
-            <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400">
-                    <i class="fa-solid fa-image"></i>
-                </div>
-                <div class="flex-1">
-                    <h4 class="font-bold text-gray-800 text-sm">Crustique MATCHA</h4>
-                    <p class="text-xs text-gray-400">Snack</p>
-                </div>
-                <div class="font-bold text-[#0A7863] text-sm">32x</div>
-            </div>
+            {% else %}
+            <p class="text-gray-500 text-sm italic text-center py-4">Belum ada cukup data pesanan sukses untuk ditampilkan.</p>
+            {% endfor %}
         </div>
     </div>
     

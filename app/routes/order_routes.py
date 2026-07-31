@@ -1,22 +1,19 @@
-# Di dalam app/routes/order_routes.py
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from app import db
-from app.models.order import Order
 import uuid 
+from app.models.order import Order 
+from app.models.menu import Menu
+from datetime import datetime
 
 order_bp = Blueprint('order_bp', __name__)
 
-# READ: Tampilkan Dashboard Pesanan
 @order_bp.route('/admin/orders', methods=['GET'])
 def admin_orders():
-    # Menampilkan pesanan terbaru di atas
     orders = Order.query.order_by(Order.created_at.desc()).all()
-    # PASTIKAN MENGARAH KE order.html (Desain Baru)
     return render_template('order.html', orders=orders)
 
 @order_bp.route('/api/admin/update-order-status/<string:id>', methods=['POST'])
 def update_order_status(id):
-    # Menggunakan uuid.UUID untuk mencari data yang tepat
     order = Order.query.get_or_404(uuid.UUID(id))
     status_baru = request.form.get('status')
     
